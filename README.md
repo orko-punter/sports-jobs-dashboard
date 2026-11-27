@@ -83,7 +83,7 @@ The **Refresh jobs** GitHub Action runs the pipeline and publishes `site/` to Gi
 | `jobs.json` | Every UK/Europe job with tags (`match`, `posted_date`, `first_seen`), the company list and run `meta` |
 | `seen_urls.json`, `first_seen.json` | State for "new" detection and first-seen dates, read back by the next run |
 
-Trigger it from n8n (see below) or with **Actions → Refresh jobs → Run workflow** on GitHub.
+It runs by itself every morning at 07:00 London time. To refresh sooner, use **Actions → Refresh jobs → Run workflow** on GitHub (or trigger it from n8n, below).
 
 ### n8n
 

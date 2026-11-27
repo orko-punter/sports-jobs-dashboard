@@ -1,11 +1,13 @@
 name: Refresh jobs
 
-# Started by n8n (or the "Run workflow" button on GitHub). To also run on a timer without n8n,
-# uncomment the schedule below (times are UTC).
+# Runs every morning at 07:00 London time, and on demand with the "Run workflow" button (or n8n).
+# GitHub's timer is in UTC, so it fires at 06:00 and 07:00 UTC and the gate below lets through
+# only the one that is 07:00 in London (BST in summer, GMT in winter).
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "0 6 * * *"
+  schedule:
+    - cron: "0 6 * * *"
+    - cron: "0 7 * * *"
 
 permissions:
   contents: read
@@ -17,7 +19,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          # The UTC hour that is 07:00 in London today (6 in summer, 7 in winter)
+          want="$(( 7 - $(TZ=Europe/London date +%z | cut -c2-3 | sed 's/^0//') ))"
+          if [ "$EVENT" != "schedule" ] || [ "$CRON" = "0 $want * * *" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"; echo "Skipping: $CRON is not 07:00 in London today"
+          fi
+
   refresh:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
